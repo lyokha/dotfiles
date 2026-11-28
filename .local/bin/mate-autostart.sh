@@ -6,5 +6,5 @@
 # run in MATE only by wrapping their commands in mate-autostart.sh, e.g.
 # mate-autostart.sh fusion-icon (you won't welcome Compiz in Gnome!).
 
-if [ $# -gt 0 ] && [ "$XDG_SESSION_DESKTOP" = "mate" ] ; then $@ & fi
+if [ $# -gt 0 ] && [ "$XDG_SESSION_DESKTOP" = "mate" ] ; then "$@" & fi
 

@@ -52,6 +52,9 @@ My personal dotfiles collection.
 
 - `.ghci` &mdash; configuration for GHCi, the GHC REPL.
 
+- `.hl_env`, `.hl_functions`, `.hlrc`, `.hlrc_diff` &mdash; hl environment
+  files, see [hl](https://github.com/lyokha/hl).
+
 - `.haskeline` &mdash; configuration for
   [haskeline](https://github.com/judah/haskeline), the Haskell variant of
   readline which is used in GHCi.
