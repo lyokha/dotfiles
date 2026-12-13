@@ -76,7 +76,7 @@ Plug 'junegunn/gv.vim'
 Plug 'lewis6991/gitsigns.nvim'
 Plug 'rhysd/git-messenger.vim'
 Plug 'rhysd/committia.vim'
-Plug 'simnalamburt/vim-mundo'
+Plug 'mbbill/undotree'
 Plug 'inkarkat/vim-ingo-library'
 Plug 'inkarkat/vim-mark'
 Plug 'karb94/neoscroll.nvim'
@@ -1053,14 +1053,14 @@ nmap <silent> <C-p>m     :Telescope marks<CR>
 autocmd QuitPre * call init#quit_pre_hook()
 autocmd BufUnload * call init#close_last_ancillary_buffers()
 
-" toggle commands for tagbar, mundo, nerdtree and other are also here
+" toggle commands for tagbar, undotree, nerdtree and other ancillary buffers
 nmap <silent> <C-p>o     :if g:OutlineImpl == 'Outline' <Bar>
             \ call <SID>wintoggle_cmd('Outline!', 'OUTLINE_*') <Bar>
             \ elseif g:OutlineImpl == 'tagbar' <Bar>
             \ call <SID>wintoggle_cmd('TagbarToggle', '__Tagbar__*') <Bar>
             \ endif<CR>
 nmap <silent> <C-p>u     :call
-            \ <SID>wintoggle_cmd('MundoToggle', '__Mundo__')<CR>
+            \ <SID>wintoggle_cmd('UndotreeToggle', 'undotree_*')<CR>
 nmap <silent> <C-p>e     :call
             \ <SID>wintoggle_cmd('NERDTreeToggle', 'NERD_tree_*')<CR>
 " go to bottom-right window (tagbar etc.)
@@ -1069,15 +1069,41 @@ nmap <silent> <C-p>[     :wincmd b<CR>
 nmap          <C-p>-     10<C-w>-
 nmap          <C-p>=     10<C-w>+
 
-let g:mundo_width = 40
-let g:mundo_preview_height = 20
-let g:mundo_prefer_python3 = 1
+" undotree settings
+let g:undotree_WindowLayout = 1
+let g:undotree_SplitWidth = 24
+let g:undotree_DiffpanelHeight = 10
+let g:undotree_SetFocusWhenToggle = 0
+let g:undotree_ShortIndicators = 1
+let g:undotree_HighlightChangedText = 1
+let g:undotree_HighlightChangedWithSign = 1
+let g:undotree_TreeNodeShape = '●'
+let g:undotree_TreeVertShape = '│'
+let g:undotree_TreeSplitShape = '╱'
+let g:undotree_TreeReturnShape = '＼'
+let g:undotree_SignAdded = ""
+let g:undotree_SignChanged = ""
+let g:undotree_SignDeleted = ""
+let g:undotree_SignDeletedEnd = g:undotree_SignDeleted
 
-" set winfixwidth in Mundo windows (as it is not set in the plugin)
-autocmd BufEnter *
-            \ if match(bufname('%'), '__Mundo_\%(Preview\)\=_') != -1 |
-            \     setlocal winfixwidth |
-            \ endif
+fun s:fixUndotreeWidth() abort
+    for winid in get(v:event, 'windows', [])
+        let bufnr = winbufnr(winid)
+        if getbufvar(bufnr, '&filetype') ==# 'undotree' ||
+                    \ bufname(bufnr) =~# '^diffpanel_\d\+$'
+            call nvim_win_set_width(winid, g:undotree_SplitWidth)
+        endif
+    endfor
+endfun
+
+augroup undotree
+    autocmd!
+    autocmd FileType diff
+                \ if bufname('%') =~# '^diffpanel_\d\+$' |
+                \     setlocal filetype=diff.undotree |
+                \ endif
+    autocmd WinResized * call s:fixUndotreeWidth()
+augroup END
 
 " quickly toggle hlsearch highlights
 nmap <silent> ,l         :if v:hlsearch <Bar> nohlsearch <Bar> else <Bar>

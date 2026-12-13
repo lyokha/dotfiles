@@ -43,8 +43,8 @@ let s:ancillary_buffer_title =
             \   'nerdtree':         { 'icon': '', 'text': '[nerdtree]' },
             \   'Outline':          { 'icon': '󰠶', 'text': '[outline]' },
             \   'tagbar':           { 'icon': '󰠶', 'text': '[tagbar]' },
-            \   'Mundo':            { 'icon': '', 'text': '[mundo]' },
-            \   'MundoDiff':        { 'icon': '', 'text': '[mundo]' },
+            \   'undotree':         { 'icon': '', 'text': '[undo]' },
+            \   'diff.undotree':    { 'icon': '', 'text': '[diff]' },
             \   'TelescopePrompt':  { 'icon': '', 'text': '[telescope]' }
             \ }
 
@@ -72,7 +72,8 @@ fun init#get_title_text()
     if empty(icon)
         let ancillary_buffers =
                     \ ['alpha', 'snacks_dashboard', 'vim-plug', 'nerdtree',
-                    \  'Outline', 'Mundo', 'MundoDiff', 'TelescopePrompt']
+                    \  'Outline', 'undotree', 'diff.undotree',
+                    \  'TelescopePrompt']
         if index(ancillary_buffers, &filetype) != -1 ||
                     \ (&filetype == 'tagbar' && !showtagbar)
             let title = s:ancillary_buffer_title[&filetype]
@@ -241,8 +242,8 @@ fun init#tabline_title_formatter(n)
     let bufname = bufname(bufnr)
     let filetype = getbufvar(bufnr, '&filetype')
     let ancillary_buffers =
-                \ ['nerdtree', 'tagbar', 'Outline', 'Mundo', 'MundoDiff',
-                \  'TelescopePrompt']
+                \ ['nerdtree', 'tagbar', 'Outline', 'undotree',
+                \  'diff.undotree', 'TelescopePrompt']
     if index(ancillary_buffers, filetype) != -1
         let title = s:ancillary_buffer_title[filetype]
         let icon = title['icon']
