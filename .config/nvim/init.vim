@@ -67,7 +67,6 @@ Plug 'preservim/nerdcommenter'
 Plug 'JoosepAlviste/nvim-ts-context-commentstring'
 Plug 'vim-airline/vim-airline'
 Plug 'vim-airline/vim-airline-themes'
-Plug 'nvim-lua/popup.nvim'
 Plug 'nvim-lua/plenary.nvim'
 Plug 'nvim-telescope/telescope.nvim'
 Plug 'nvim-telescope/telescope-file-browser.nvim'
@@ -1081,9 +1080,9 @@ let g:undotree_TreeNodeShape = '●'
 let g:undotree_TreeVertShape = '│'
 let g:undotree_TreeSplitShape = '╱'
 let g:undotree_TreeReturnShape = '＼'
-let g:undotree_SignAdded = ""
-let g:undotree_SignChanged = ""
-let g:undotree_SignDeleted = ""
+let g:undotree_SignAdded = ''
+let g:undotree_SignChanged = ''
+let g:undotree_SignDeleted = ''
 let g:undotree_SignDeletedEnd = g:undotree_SignDeleted
 
 fun s:fixUndotreeWidth() abort
