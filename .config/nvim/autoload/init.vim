@@ -40,7 +40,7 @@ let s:ancillary_buffer_title =
             \ { 'alpha':            { 'icon': '󰀫', 'text': '[vim]' },
             \   'snacks_dashboard': { 'icon': '󰨝', 'text': '[vim]' },
             \   'vim-plug':         { 'icon': '', 'text': '[plugins]' },
-            \   'nerdtree':         { 'icon': '', 'text': '[nerdtree]' },
+            \   'NvimTree':         { 'icon': '', 'text': '[files]' },
             \   'Outline':          { 'icon': '󰠶', 'text': '[outline]' },
             \   'tagbar':           { 'icon': '󰠶', 'text': '[tagbar]' },
             \   'undotree':         { 'icon': '', 'text': '[undo]' },
@@ -71,7 +71,7 @@ fun init#get_title_text()
     let icon = exists('g:StaticTitleIcon') ? g:StaticTitleIcon : ''
     if empty(icon)
         let ancillary_buffers =
-                    \ ['alpha', 'snacks_dashboard', 'vim-plug', 'nerdtree',
+                    \ ['alpha', 'snacks_dashboard', 'vim-plug', 'NvimTree',
                     \  'Outline', 'undotree', 'diff.undotree',
                     \  'TelescopePrompt']
         if index(ancillary_buffers, &filetype) != -1 ||
@@ -242,7 +242,7 @@ fun init#tabline_title_formatter(n)
     let bufname = bufname(bufnr)
     let filetype = getbufvar(bufnr, '&filetype')
     let ancillary_buffers =
-                \ ['nerdtree', 'tagbar', 'Outline', 'undotree',
+                \ ['NvimTree', 'tagbar', 'Outline', 'undotree',
                 \  'diff.undotree', 'TelescopePrompt']
     if index(ancillary_buffers, filetype) != -1
         let title = s:ancillary_buffer_title[filetype]
@@ -450,7 +450,7 @@ fun init#close_last_ancillary_buffers()
             let ft = getbufvar(buf, '&filetype')
             if buf != curbuf && (!getbufvar(buf, '&buflisted') &&
                         \ index([g:DashboardImpl,
-                        \     'nerdtree', 'tagbar', 'vim-plug'], ft) == -1 ||
+                        \     'tagbar', 'vim-plug'], ft) == -1 ||
                         \ ft == 'qf')
                 exe 'bdelete '.buf
             endif

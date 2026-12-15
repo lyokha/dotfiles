@@ -61,8 +61,9 @@ Plug 'onsails/lspkind-nvim'
 Plug 'lyokha/nvim-treesitter-context'
 Plug 'haringsrob/nvim_context_vt'
 Plug 'folke/snacks.nvim'
+Plug 'nvim-tree/nvim-tree.lua'
+Plug 'mbbill/undotree'
 Plug 'preservim/tagbar'
-Plug 'preservim/nerdtree'
 Plug 'preservim/nerdcommenter'
 Plug 'JoosepAlviste/nvim-ts-context-commentstring'
 Plug 'vim-airline/vim-airline'
@@ -75,7 +76,6 @@ Plug 'junegunn/gv.vim'
 Plug 'lewis6991/gitsigns.nvim'
 Plug 'rhysd/git-messenger.vim'
 Plug 'rhysd/committia.vim'
-Plug 'mbbill/undotree'
 Plug 'inkarkat/vim-ingo-library'
 Plug 'inkarkat/vim-mark'
 Plug 'karb94/neoscroll.nvim'
@@ -382,6 +382,82 @@ lua <<EOF
     }
   }
 EOF
+" }}}
+
+
+" ---- Setup nvim-tree and undotree plugins {{{1
+" ----
+let g:loaded_netrw = 1
+let g:loaded_netrwPlugin = 1
+
+let g:nvimtree_Width = 30
+
+lua <<EOF
+  require'nvim-tree'.setup {
+    sort = {
+      sorter = 'case_sensitive'
+    },
+    view = {
+      side = 'left',
+      width = vim.g.nvimtree_Width
+    },
+    renderer = {
+      group_empty = true,
+      icons = {
+        web_devicons = {
+          file = {
+            color = true
+          }
+        }
+      }
+    },
+    filters = {
+      dotfiles = true
+    }
+  }
+EOF
+
+let g:undotree_WindowLayout = 1
+let g:undotree_SplitWidth = 24
+let g:undotree_DiffpanelHeight = 10
+let g:undotree_SetFocusWhenToggle = 0
+let g:undotree_ShortIndicators = 1
+let g:undotree_HighlightChangedText = 1
+let g:undotree_HighlightChangedWithSign = 1
+let g:undotree_TreeNodeShape = '󰘻'
+let g:undotree_TreeVertShape = '│'
+let g:undotree_TreeSplitShape = '⋰'
+let g:undotree_TreeReturnShape = '⋱'
+let g:undotree_SignAdded = ''
+let g:undotree_SignChanged = ''
+let g:undotree_SignDeleted = ''
+let g:undotree_SignDeletedEnd = g:undotree_SignDeleted
+
+fun s:fix_ancillary_win_layout() abort
+    let equalize_width = 0
+    for winid in get(v:event, 'windows', [])
+        let bufnr = winbufnr(winid)
+        let filetype = getbufvar(bufnr, '&filetype')
+        if filetype ==# 'undotree' || filetype ==# 'diff.undotree'
+            call nvim_win_set_width(winid, g:undotree_SplitWidth)
+            let equalize_width = 1
+        elseif filetype ==# 'NvimTree'
+            call nvim_win_set_width(winid, g:nvimtree_Width)
+            let equalize_width = 1
+        elseif filetype ==# 'Outline'
+            let equalize_width = 1
+        endif
+    endfor
+    if equalize_width
+        wincmd =
+    endif
+endfun
+
+autocmd FileType diff
+            \ if bufname('%') =~# '^diffpanel_\d\+$' |
+            \     setlocal filetype=diff.undotree |
+            \ endif
+autocmd WinResized * call s:fix_ancillary_win_layout()
 " }}}
 
 
@@ -995,7 +1071,7 @@ fun s:wintoggle_cmd(cmd, bufname)
     endif
     let l:bufname = a:bufname == '__Tagbar__*' &&
                 \ exists('t:tagbar_buf_name') ? t:tagbar_buf_name : a:bufname
-    let status = bufwinnr(l:bufname)
+    let winnr = bufwinnr(l:bufname)
     let lastwin = winnr('$')
     let i = 1
     while i <= lastwin
@@ -1011,7 +1087,7 @@ fun s:wintoggle_cmd(cmd, bufname)
     if (l:bufname == '__Tagbar__*')
         let l:bufname = exists('t:tagbar_buf_name') ? t:tagbar_buf_name : ''
     endif
-    if (!empty(l:bufname) && bufwinnr(l:bufname) != status)
+    if (!empty(l:bufname) && bufwinnr(l:bufname) != winnr)
         let t:wintoggle_tagbar_done = 1
         wincmd =
         if !exists('t:winhidden')
@@ -1052,7 +1128,7 @@ nmap <silent> <C-p>m     :Telescope marks<CR>
 autocmd QuitPre * call init#quit_pre_hook()
 autocmd BufUnload * call init#close_last_ancillary_buffers()
 
-" toggle commands for tagbar, undotree, nerdtree and other ancillary buffers
+" toggle commands for tagbar, undotree, nvim-tree and other ancillary buffers
 nmap <silent> <C-p>o     :if g:OutlineImpl == 'Outline' <Bar>
             \ call <SID>wintoggle_cmd('Outline!', 'OUTLINE_*') <Bar>
             \ elseif g:OutlineImpl == 'tagbar' <Bar>
@@ -1061,48 +1137,12 @@ nmap <silent> <C-p>o     :if g:OutlineImpl == 'Outline' <Bar>
 nmap <silent> <C-p>u     :call
             \ <SID>wintoggle_cmd('UndotreeToggle', 'undotree_*')<CR>
 nmap <silent> <C-p>e     :call
-            \ <SID>wintoggle_cmd('NERDTreeToggle', 'NERD_tree_*')<CR>
+            \ <SID>wintoggle_cmd('NvimTreeToggle', 'NvimTree_*')<CR>
 " go to bottom-right window (tagbar etc.)
 nmap <silent> <C-p>[     :wincmd b<CR>
 
 nmap          <C-p>-     10<C-w>-
 nmap          <C-p>=     10<C-w>+
-
-" undotree settings
-let g:undotree_WindowLayout = 1
-let g:undotree_SplitWidth = 24
-let g:undotree_DiffpanelHeight = 10
-let g:undotree_SetFocusWhenToggle = 0
-let g:undotree_ShortIndicators = 1
-let g:undotree_HighlightChangedText = 1
-let g:undotree_HighlightChangedWithSign = 1
-let g:undotree_TreeNodeShape = '󰘻'
-let g:undotree_TreeVertShape = '│'
-let g:undotree_TreeSplitShape = '⋰'
-let g:undotree_TreeReturnShape = '⋱'
-let g:undotree_SignAdded = ''
-let g:undotree_SignChanged = ''
-let g:undotree_SignDeleted = ''
-let g:undotree_SignDeletedEnd = g:undotree_SignDeleted
-
-fun s:fixUndotreeWidth() abort
-    for winid in get(v:event, 'windows', [])
-        let bufnr = winbufnr(winid)
-        if getbufvar(bufnr, '&filetype') ==# 'undotree' ||
-                    \ bufname(bufnr) =~# '^diffpanel_\d\+$'
-            call nvim_win_set_width(winid, g:undotree_SplitWidth)
-        endif
-    endfor
-endfun
-
-augroup undotree
-    autocmd!
-    autocmd FileType diff
-                \ if bufname('%') =~# '^diffpanel_\d\+$' |
-                \     setlocal filetype=diff.undotree |
-                \ endif
-    autocmd WinResized * call s:fixUndotreeWidth()
-augroup END
 
 " quickly toggle hlsearch highlights
 nmap <silent> ,l         :if v:hlsearch <Bar> nohlsearch <Bar> else <Bar>
