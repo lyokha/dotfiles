@@ -48,10 +48,10 @@ Plug 'SirVer/ultisnips'
 Plug 'quangnguyen30192/cmp-nvim-ultisnips'
 if has('nvim-0.12')
 Plug 'nvim-treesitter/nvim-treesitter',
-            \ { 'do': { -> init#ts_update() }, 'branch': 'main' }
+            \ { 'do': { -> vplug#ts_update() }, 'branch': 'main' }
 else
 Plug 'nvim-treesitter/nvim-treesitter',
-            \ { 'do': { -> init#ts_update('old') }, 'branch': 'master' }
+            \ { 'do': { -> vplug#ts_update('old') }, 'branch': 'master' }
 endif
 Plug 'hedyhli/outline.nvim'
 Plug 'epheien/outline-treesitter-provider.nvim'
@@ -63,7 +63,6 @@ Plug 'haringsrob/nvim_context_vt'
 Plug 'folke/snacks.nvim'
 Plug 'nvim-tree/nvim-tree.lua'
 Plug 'mbbill/undotree'
-Plug 'preservim/tagbar'
 Plug 'preservim/nerdcommenter'
 Plug 'JoosepAlviste/nvim-ts-context-commentstring'
 Plug 'vim-airline/vim-airline'
@@ -160,6 +159,9 @@ if g:CustomMatchParenHighlight
                 \ cterm=bold ctermfg=122 ctermbg=NONE
                 \ gui=bold guifg=#99ffcc guibg=NONE
 endif
+
+" dim ^M symbols in DOS files
+match Ignore /\r$/
 " }}}
 
 
@@ -204,6 +206,8 @@ set mouse=a
 set hlsearch
 set noincsearch
 set wrapscan
+
+set ambiwidth=single
 
 " make vertical split open on the right
 set splitright
@@ -433,31 +437,11 @@ let g:undotree_SignChanged = ''
 let g:undotree_SignDeleted = ''
 let g:undotree_SignDeletedEnd = g:undotree_SignDeleted
 
-fun s:fix_ancillary_win_layout() abort
-    let equalize_width = 0
-    for winid in get(v:event, 'windows', [])
-        let bufnr = winbufnr(winid)
-        let filetype = getbufvar(bufnr, '&filetype')
-        if filetype ==# 'undotree' || filetype ==# 'diff.undotree'
-            call nvim_win_set_width(winid, g:undotree_SplitWidth)
-            let equalize_width = 1
-        elseif filetype ==# 'NvimTree'
-            call nvim_win_set_width(winid, g:nvimtree_Width)
-            let equalize_width = 1
-        elseif filetype ==# 'Outline'
-            let equalize_width = 1
-        endif
-    endfor
-    if equalize_width
-        horizontal wincmd =
-    endif
-endfun
-
 autocmd FileType diff
             \ if bufname('%') =~# '^diffpanel_\d\+$' |
             \     setlocal filetype=diff.undotree |
             \ endif
-autocmd WinResized * call s:fix_ancillary_win_layout()
+autocmd WinResized * call init#fix_ancillary_win_layout()
 " }}}
 
 
@@ -601,7 +585,7 @@ lua <<EOF
         else
           vim.notify('failed to load parser for language ' .. lang .. ' ...',
                      vim.log.levels.ERROR, { title = 'nvim-treesitter' })
-          vim.notify('... run ":call init#ts_update()" to install languages',
+          vim.notify('... run ":call vplug#ts_update()" to install languages',
                      vim.log.levels.INFO, { title = 'nvim-treesitter' })
         end
       end
@@ -1065,31 +1049,6 @@ autocmd BufWinEnter *
 
 autocmd CmdwinEnter * let w:disable_wintoggle_cmd = 1
 
-fun s:wintoggle_cmd(cmd, bufname)
-    if exists('w:disable_wintoggle_cmd')
-        return
-    endif
-    let l:bufname = a:bufname == '__Tagbar__*' &&
-                \ exists('t:tagbar_buf_name') ? t:tagbar_buf_name : a:bufname
-    let winnr = bufwinnr(l:bufname)
-    exe a:cmd
-    if (l:bufname == '__Tagbar__*')
-        let l:bufname = exists('t:tagbar_buf_name') ? t:tagbar_buf_name : ''
-        if (!empty(l:bufname) && bufwinnr(l:bufname) != winnr)
-            let t:wintoggle_tagbar_done = 1
-            horizontal wincmd =
-            if !exists('t:winhidden')
-                let t:winhidden = {}
-            endif
-            if bufwinnr(l:bufname) == -1
-                let t:winhidden[l:bufname] = 1
-            elseif exists('t:winhidden[l:bufname]')
-                unlet t:winhidden[l:bufname]
-            endif
-        endif
-    endif
-endfun
-
 nmap <silent> <C-left>   :wincmd h<CR>
 nmap <silent> <C-right>  :wincmd l<CR>
 nmap <silent> <C-up>     :wincmd k<CR>
@@ -1106,20 +1065,20 @@ nmap <silent> <C-p>m     :Telescope marks<CR>
 
 " close tab / quit vim if there are only ancillary buffers in the current tab
 " after quitting the current buffer
-autocmd QuitPre * call init#quit_pre_hook()
-autocmd BufUnload * call init#close_last_ancillary_buffers()
+autocmd QuitPre * call quit#pre_hook()
+autocmd BufUnload * call quit#close_last_ancillary_buffers()
 
-" toggle commands for tagbar, undotree, nvim-tree and other ancillary buffers
+" toggle commands for outline bar, undotree, nvim-tree and other such buffers
 nmap <silent> <C-p>o     :if g:OutlineImpl == 'Outline' <Bar>
-            \ call <SID>wintoggle_cmd('Outline!', 'OUTLINE_*') <Bar>
+            \ call init#wintoggle_cmd('Outline!', 'OUTLINE_*') <Bar>
             \ elseif g:OutlineImpl == 'tagbar' <Bar>
-            \ call <SID>wintoggle_cmd('TagbarToggle', '__Tagbar__*') <Bar>
+            \ call init#wintoggle_cmd('TagbarToggle', '__Tagbar__*') <Bar>
             \ endif<CR>
 nmap <silent> <C-p>u     :call
-            \ <SID>wintoggle_cmd('UndotreeToggle', 'undotree_*')<CR>
+            \ init#wintoggle_cmd('UndotreeToggle', 'undotree_*')<CR>
 nmap <silent> <C-p>e     :call
-            \ <SID>wintoggle_cmd('NvimTreeToggle', 'NvimTree_*')<CR>
-" go to bottom-right window (tagbar etc.)
+            \ init#wintoggle_cmd('NvimTreeToggle', 'NvimTree_*')<CR>
+" go to bottom-right window (expectedly, the outline bar)
 nmap <silent> <C-p>[     :wincmd b<CR>
 
 nmap          <C-p>-     10<C-w>-
@@ -1161,24 +1120,6 @@ let g:RightBorder = 80
 
 " follow Golang or common formatting style (expandtab etc.)
 let g:FollowGoFormattingStyle = 1
-autocmd FileType go
-            \ if g:FollowGoFormattingStyle |
-            \     setlocal noexpandtab
-            \         tabstop=6 softtabstop=6 shiftwidth=6
-            \         listchars=tab:\ \ ,trail:·,nbsp:⍽ |
-            \     let b:RightBorderForce = 100 |
-            \ else |
-            \     setlocal expandtab
-            \         tabstop=8 softtabstop=4 shiftwidth=4
-            \         listchars=tab:󰅂\ ,trail:·,nbsp:⍽ |
-            \     let b:RightBorderForce = g:RightBorder |
-            \ endif |
-            \ if &colorcolumn =~ '^\d\+$' |
-            \     let &l:colorcolumn = b:RightBorderForce + 1 |
-            \ endif |
-            \ nmap <silent> <buffer> g=
-            \     :let g:FollowGoFormattingStyle = !g:FollowGoFormattingStyle
-            \         <Bar> set filetype=go<CR>
 
 " follow Rust recommended style (expandtab, textwidth=99 etc.)
 let g:rust_recommended_style = 1
@@ -1465,12 +1406,12 @@ set tagstack
 nmap ,T  :tag<CR>
 
 " mappings for opening/closing various preview windows
-nmap <silent> ,,   :call init#open_tag("<C-r>=expand('<cword>')<CR>")<CR>
-nmap <silent> ,<   :call init#close_tag_win()<CR>
+nmap <silent> ,,   :call misc#open_tag("<C-r>=expand('<cword>')<CR>")<CR>
+nmap <silent> ,<   :call misc#close_tag_win()<CR>
 nmap <silent> ,qo  :botright copen<CR>
 nmap <silent> ,qq  :cclose<CR>
 
-nmap <silent> ,U   :call init#win_occupy_vert_space(g:OutlineImpl)<CR>
+nmap <silent> ,U   :call misc#win_occupy_vert_space(g:OutlineImpl)<CR>
 
 " gutentags settings
 let g:gutentags_exclude_filetypes = ['svn', 'cvs', 'gitcommit', 'hgcommit']
@@ -1511,29 +1452,21 @@ autocmd ColorScheme * highlight FormatHints term=standout
             \ cterm=NONE ctermfg=244 ctermbg=229
             \ gui=NONE guifg=#808080 guibg=#ffffaf
 
-fun s:update_right_border()
-    let b:RightBorder =
-                \ exists('b:RightBorderForce') ? b:RightBorderForce :
-                \ (&textwidth > 0 ? &textwidth : g:RightBorder) |
-endfun
-
 command -bar ShowFormatHints call init#formathints()
 command -bar HideFormatHints call init#formathints_hide()
-command      HideDosEols     call init#doseol_hide()
 
 nmap <silent> ,f :if !exists("w:m1") <Bar><Bar> w:m1 == 0 <Bar>
             \ ShowFormatHints <Bar> echo "Show format hints" <Bar> else <Bar>
             \ HideFormatHints <Bar> echo "Hide format hints" <Bar> endif<CR>
-nmap          ,r :HideDosEols<CR>
 nmap <silent> ,m :if &colorcolumn =~ '^\d\+$' <Bar>
             \ setlocal colorcolumn= <Bar> elseif !&colorcolumn <Bar>
-            \ call <SID>update_right_border() <Bar>
+            \ call init#update_right_border() <Bar>
             \ let &l:colorcolumn = b:RightBorder + 1 <Bar> endif<CR>
 
 " adjust colorcolumn and g:RightAlign_RightBorder when entering a buffer with
 " different value of 'textwidth'
 autocmd BufEnter *
-            \ call s:update_right_border() |
+            \ call init#update_right_border() |
             \ let g:RightAlign_RightBorder = b:RightBorder |
             \ if &colorcolumn =~ '^\d\+$' |
             \     let &l:colorcolumn = b:RightBorder + 1 |
@@ -1546,42 +1479,8 @@ autocmd FileType svn,cvs,gitcommit,hgcommit
 " }}}
 
 
-" ---- Tagbar settings {{{1
+" ---- Outline bar settings {{{1
 " ----
-if executable('ctags-universal')
-    " prefer Universal ctags in Ubuntu
-    " (in Fedora, ctags executable is always Universal ctags)
-    let g:tagbar_ctags_bin = 'ctags-universal'
-endif
-let g:tagbar_width = 42 + &columns % 2
-let g:tagbar_sort = 0
-
-if g:DisableUnicodeSymbols
-    let g:tagbar_iconchars = ['+', '-']
-endif
-
-" switch to a normal buffer when leaving a tab
-autocmd TabLeave * if &filetype == g:OutlineImpl | wincmd p | endif
-
-autocmd BufNewFile,BufReadPre *.snippets let b:tagbar_ignore = 1
-
-let g:tagbar_win_ft_skip = ['tagbar', g:DashboardImpl]
-
-fun s:open_tagbar(buf_enter)
-    if a:buf_enter && exists('b:open_tagbar_done')
-        return
-    endif
-    let b:open_tagbar_done = 1
-    if &diff || index(g:tagbar_win_ft_skip, &filetype) != -1 ||
-                \ exists('t:winhidden[t:tagbar_buf_name]')
-        return
-    endif
-    if empty(&buftype)
-        setlocal buflisted
-    endif
-    call s:wintoggle_cmd('call tagbar#autoopen(0)', '__Tagbar__*')
-endfun
-
 let s:OutlineNoResponsePattern =
             \ '^[[:space:]]*(outline) No response from provider '
 
@@ -1595,7 +1494,7 @@ endfun
 
 fun s:open_outline()
     let cursor = &guicursor
-    call s:wintoggle_cmd('OutlineOpen!', 'OUTLINE_*')
+    call init#wintoggle_cmd('OutlineOpen!', 'OUTLINE_*')
     " revert to the original cursor as outline can change it due to some bug
     let &guicursor = cursor
     call timer_start(500, 's:refresh_outline', {'repeat': 4})
@@ -1617,17 +1516,18 @@ fun s:schedule_open_outline(ev)
     endif
 endfun
 
-" outline implementation can be 'outline' (preferred) or 'tagbar'
+" outline implementation can be 'Outline' (preferred) or 'tagbar'
 let g:OutlineImpl = 'Outline'
 
 if g:OutlineImpl == 'tagbar'
+    call legacy#setup_tagbar()
     " automatically open tagbar on vim's start or a new tab is open if
     " filetype of the open file is supported by ctags and tagbar (when not
     " in diff mode);
-    autocmd BufEnter * call s:open_tagbar(1)
+    autocmd BufEnter * call legacy#open_tagbar(1)
     " BufWritePost shall trigger tagbar opening on the first write to
     " a new file
-    autocmd BufWritePost * call s:open_tagbar(0)
+    autocmd BufWritePost * call legacy#open_tagbar(0)
 elseif g:OutlineImpl == 'Outline'
     " schedule opening the outline window, it can also be opened manually
     " with :OutlineOpen! or <C-p>o
@@ -1635,54 +1535,6 @@ elseif g:OutlineImpl == 'Outline'
     autocmd LspAttach * call s:schedule_open_outline(1)
     autocmd BufWritePost * call s:schedule_open_outline(2)
 endif
-
-" setting specific ambiwidth prevents from printing garbage in the first two
-" columns on the second row of the screen when tagbar automatically opens on
-" vim loading (the issue was introduced in vim v8.0.0567)
-set ambiwidth=single
-
-let g:tagbar_type_haskell = {
-    \ 'ctagsbin'    : 'hasktags',
-    \ 'ctagsargs'   : '-x -c -o-',
-    \ 'kinds'       : [
-    \     'm:modules:0:1',
-    \     'd:data:0:1',
-    \     'd_gadt:data gadt:0:1',
-    \     'nt:newtype:0:1',
-    \     'c:classes:0:1',
-    \     'i:instances:0:1',
-    \     'cons:constructors:0:1',
-    \     'c_gadt:constructor gadt:0:1',
-    \     'c_a:constructor accessors:1:1',
-    \     't:type names:0:1',
-    \     'pt:pattern types:0:1',
-    \     'pi:pattern implementations:0:1',
-    \     'ft:function types:0:1',
-    \     'fi:function implementations:0:1',
-    \     'o:others:0:1'
-    \ ],
-    \ 'sro'          : '.',
-    \ 'kind2scope'   : {
-    \     'm'        : 'module',
-    \     'd'        : 'data',
-    \     'd_gadt'   : 'd_gadt',
-    \     'c_gadt'   : 'c_gadt',
-    \     'nt'       : 'newtype',
-    \     'cons'     : 'cons',
-    \     'c_a'      : 'accessor',
-    \     'c'        : 'class',
-    \     'i'        : 'instance'
-    \ },
-    \ 'scope2kind'   : {
-    \     'module'   : 'm',
-    \     'data'     : 'd',
-    \     'newtype'  : 'nt',
-    \     'cons'     : 'c_a',
-    \     'd_gadt'   : 'c_gadt',
-    \     'class'    : 'ft',
-    \     'instance' : 'ft'
-    \ }
-\ }
 " }}}
 
 
@@ -1882,7 +1734,7 @@ augroup mdict
         autocmd BufNewFile,BufRead *.mdict setlocal ft=_mdict_
         autocmd BufNewFile,BufRead *.mdict let g:table_mode_auto_align = 0
         autocmd BufNewFile,BufRead *.mdict TableModeEnable
-        autocmd BufNewFile,BufRead *.mdict call init#mdict_syntax_load()
+        autocmd BufNewFile,BufRead *.mdict call mdict#syntax_load()
         " convenient imaps <C-Up> and <C-Down> to insert bars into the table
         autocmd BufNewFile,BufRead *.mdict imap <C-up> <Bar><Space>
         autocmd BufNewFile,BufRead *.mdict imap <C-down> <Bar>
