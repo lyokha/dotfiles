@@ -449,7 +449,7 @@ fun s:fix_ancillary_win_layout() abort
         endif
     endfor
     if equalize_width
-        wincmd =
+        horizontal wincmd =
     endif
 endfun
 
@@ -1072,41 +1072,22 @@ fun s:wintoggle_cmd(cmd, bufname)
     let l:bufname = a:bufname == '__Tagbar__*' &&
                 \ exists('t:tagbar_buf_name') ? t:tagbar_buf_name : a:bufname
     let winnr = bufwinnr(l:bufname)
-    let lastwin = winnr('$')
-    let i = 1
-    while i <= lastwin
-        if !getwinvar(i, '&winfixheight')
-            call setwinvar(i, '&winfixheight', 1)
-            call setwinvar(i, 'saveheight', 1)
-        else
-            call setwinvar(i, 'saveheight', 0)
-        endif
-        let i += 1
-    endwhile
     exe a:cmd
     if (l:bufname == '__Tagbar__*')
         let l:bufname = exists('t:tagbar_buf_name') ? t:tagbar_buf_name : ''
+        if (!empty(l:bufname) && bufwinnr(l:bufname) != winnr)
+            let t:wintoggle_tagbar_done = 1
+            horizontal wincmd =
+            if !exists('t:winhidden')
+                let t:winhidden = {}
+            endif
+            if bufwinnr(l:bufname) == -1
+                let t:winhidden[l:bufname] = 1
+            elseif exists('t:winhidden[l:bufname]')
+                unlet t:winhidden[l:bufname]
+            endif
+        endif
     endif
-    if (!empty(l:bufname) && bufwinnr(l:bufname) != winnr)
-        let t:wintoggle_tagbar_done = 1
-        wincmd =
-        if !exists('t:winhidden')
-            let t:winhidden = {}
-        endif
-        if bufwinnr(l:bufname) == -1
-            let t:winhidden[l:bufname] = 1
-        elseif exists('t:winhidden[l:bufname]')
-            unlet t:winhidden[l:bufname]
-        endif
-    endif
-    let lastwin = winnr('$')
-    let i = 1
-    while i <= lastwin
-        if getwinvar(i, 'saveheight')
-            call setwinvar(i, '&winfixheight', 0)
-        endif
-        let i += 1
-    endwhile
 endfun
 
 nmap <silent> <C-left>   :wincmd h<CR>
