@@ -582,6 +582,8 @@ lua <<EOF
           if ev.match == 'haskell' then
             vim.bo[ev.buf].syntax = 'ON'
           end
+          -- enable treesitter backed indentation with
+          -- vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
         else
           vim.notify('failed to load parser for language ' .. lang .. ' ...',
                      vim.log.levels.ERROR, { title = 'nvim-treesitter' })
