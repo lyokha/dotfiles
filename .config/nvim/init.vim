@@ -85,7 +85,7 @@ Plug 'vim-pandoc/vim-pandoc-syntax'
 Plug 'vim-pandoc/vim-pandoc-after'
 Plug 'dpelle/vim-LanguageTool'
 Plug 'mechatroner/rainbow_csv'
-Plug 'derekwyatt/vim-fswitch'
+Plug 'rgroli/other.nvim'
 Plug 'dhruvasagar/vim-table-mode'
 Plug 'neovimhaskell/haskell-vim'
 Plug 'vmchale/dhall-vim'
@@ -1422,25 +1422,92 @@ let g:gutentags_exclude_filetypes = ['svn', 'cvs', 'gitcommit', 'hgcommit']
 
 " ---- Switching to alternative source code files {{{1
 " ----
-nmap <silent> ,aa  :FSHere<CR>
-nmap <silent> ,as  :FSSplitAbove<CR>
-nmap <silent> ,ax  :FSSplitAbove<CR>
-nmap <silent> ,av  :FSSplitRight<CR>
-nmap <silent> ,aj  :FSSplitRight<CR>
-nmap <silent> ,at  :FSTab<CR>
+lua <<EOF
+  local function cpp_mappings()
+    local headers = {
+      h = { 'c', 'cc', 'cpp', 'cxx' },
+      hh = { 'cc', 'icc' },
+      hpp = { 'cpp' },
+      hxx = { 'cxx' },
+      icc = { 'cc', 'hh' }
+    }
+    local sources = {
+      c = { 'h' },
+      cc = { 'hh', 'h', 'icc' },
+      cpp = { 'hpp', 'h' },
+      cxx = { 'hxx', 'h' }
+    }
+    local mappings = {}
 
-" fswitch settings for opening buffers
-augroup fswitch
-    au!
-    autocmd BufEnter *.{cpp,cc,cxx,c++} let b:fswitchdst = 'hpp,hh,h' |
-            \ let b:fswitchlocs = '../include,./' | let b:fsnonewfiles = 'on'
-    autocmd BufEnter *.c let b:fswitchdst = 'h' |
-            \ let b:fswitchlocs = '../include,./' | let b:fsnonewfiles = 'on'
-    autocmd BufEnter *.{hpp,hh,icc} let b:fswitchdst = 'cpp,cc,cxx,c++' |
-            \ let b:fswitchlocs = '../src,./' | let b:fsnonewfiles = 'on'
-    autocmd BufEnter *.h let b:fswitchdst = 'cpp,cc,cxx,c++,c' |
-            \ let b:fswitchlocs = '../src,./' | let b:fsnonewfiles = 'on'
-augroup END
+    for h, exts in pairs(headers) do
+      local src_targets1 = {}
+      local src_targets2 = {}
+      for _, s in ipairs(exts) do
+        table.insert(src_targets1,
+          { target = "/src/%1." .. s, context = "source file" })
+        table.insert(src_targets2,
+          { target = "%1." .. s, context = "source file" })
+      end
+      table.insert(mappings,
+        { pattern = "/include/(.*)%." .. h .. "$", target = src_targets1 })
+      table.insert(mappings,
+        { pattern = "(.*)%." .. h .. "$", target = src_targets2 })
+    end
+    for s, exts in pairs(sources) do
+      local hdr_targets1 = {}
+      local hdr_targets2 = {}
+      for _, h in ipairs(exts) do
+        table.insert(hdr_targets1,
+          { target = "/include/%1." .. h, context = "header file" })
+        table.insert(hdr_targets2,
+          { target = "%1." .. h, context = "header file" })
+      end
+      table.insert(mappings,
+        { pattern = "/src/(.*)%." .. s .. "$", target = hdr_targets1 })
+      table.insert(mappings,
+        { pattern = "(.*)%." .. s .. "$", target = hdr_targets2 })
+    end
+    return mappings
+  end
+
+  local mappings = { 'golang', 'python', 'rust' }
+  vim.list_extend(mappings, cpp_mappings())
+
+  require'other-nvim'.setup {
+    mappings = mappings,
+    showMissingFiles = false,
+    hooks = {
+      onOpenFile = function(file)
+        local bufnr = vim.fn.bufnr(file)
+        if bufnr ~= -1 then
+          local wins = vim.fn.win_findbuf(bufnr)
+          if #wins > 0 then
+            local winid = wins[1]
+            local tabid = vim.api.nvim_win_get_tabpage(winid)
+            vim.api.nvim_set_current_tabpage(tabid)
+            vim.api.nvim_set_current_win(winid)
+            return false
+          end
+        end
+        return true
+      end
+    },
+    style = {
+      border = 'rounded',
+      newFileIndicator = '(new)',
+      seperator = '|',
+      width = 0.5,
+      minHeight = 2
+    }
+  }
+EOF
+
+nmap <silent> ,aa  :Other<CR>
+nmap <silent> ,as  :OtherSplit<CR>
+nmap <silent> ,ax  :OtherSplit<CR>
+nmap <silent> ,av  :OtherVSplit<CR>
+nmap <silent> ,aj  :OtherVSplit<CR>
+nmap <silent> ,at  :OtherTabNew<CR>
 " }}}
 
 
