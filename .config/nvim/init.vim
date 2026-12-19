@@ -1168,11 +1168,7 @@ nmap <silent> ,vt :InspectTree<CR>
 nmap <silent> ,vf :GetFgColorUnderCursor<CR>
 nmap <silent> ,vb :GetBgColorUnderCursor<CR>
 
-lua <<EOF
-  require'ts_context_commentstring'.setup {
-    enable_autocmd = false
-  }
-EOF
+lua require'ts_context_commentstring'.setup { enable_autocmd = false }
 
 " nerdcommenter settings
 let g:NERDSpaceDelims = 1
