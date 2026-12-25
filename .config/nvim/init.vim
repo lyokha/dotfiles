@@ -63,8 +63,7 @@ Plug 'haringsrob/nvim_context_vt'
 Plug 'folke/snacks.nvim'
 Plug 'nvim-tree/nvim-tree.lua'
 Plug 'mbbill/undotree'
-Plug 'preservim/nerdcommenter'
-Plug 'JoosepAlviste/nvim-ts-context-commentstring'
+Plug 'numToStr/Comment.nvim'
 Plug 'vim-airline/vim-airline'
 Plug 'vim-airline/vim-airline-themes'
 Plug 'nvim-lua/plenary.nvim'
@@ -1168,21 +1167,13 @@ nmap <silent> ,vt :InspectTree<CR>
 nmap <silent> ,vf :GetFgColorUnderCursor<CR>
 nmap <silent> ,vb :GetBgColorUnderCursor<CR>
 
-lua require'ts_context_commentstring'.setup { enable_autocmd = false }
+" setup comments with Comment.nvim
+lua <<EOF
+  require'Comment'.setup { padding = true, sticky = true }
+  require'Comment.ft'.nginx = '#%s'
+EOF
 
-" nerdcommenter settings
-let g:NERDSpaceDelims = 1
-let g:NERDDefaultAlign = 'left'
-autocmd VimEnter *
-            \ for [_modes, _map, _cmd] in
-            \         [['nx', ',cc', 'NERDCommenterComment'],
-            \          ['nx', ',cu', 'NERDCommenterUncomment'],
-            \          ['nx', ',ct', 'NERDCommenterToggle'],
-            \          ['nx', ',cs', 'NERDCommenterSexy'],
-            \          ['n',  ',ce', 'NERDCommenterToEOL']] |
-            \     call init#with_local_commentstring(_modes, _map, _cmd) |
-            \ endfor |
-            \ unlet _modes _map _cmd
+nmap <silent> gbu vnogb
 
 " beacon settings
 let g:beacon_enable = 0
@@ -1466,7 +1457,13 @@ lua <<EOF
     return mappings
   end
 
-  local mappings = { 'golang', 'python', 'rust' }
+  local mappings = {
+      'golang', 'python', 'rust',
+      { pattern = '/.config/nvim/init.vim',
+        target = '/.config/nvim/autoload/*.vim', context = 'autoload' },
+      { pattern = '/.config/nvim/autoload/.*%.vim',
+        target = '/.config/nvim/init.vim', context = 'init.vim' }
+  }
   vim.list_extend(mappings, cpp_mappings())
 
   require'other-nvim'.setup {
@@ -1504,6 +1501,7 @@ nmap <silent> ,ax  :OtherSplit<CR>
 nmap <silent> ,av  :OtherVSplit<CR>
 nmap <silent> ,aj  :OtherVSplit<CR>
 nmap <silent> ,at  :OtherTabNew<CR>
+nmap <silent> ,ac  :OtherClear<CR>
 " }}}
 
 
