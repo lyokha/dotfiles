@@ -42,7 +42,7 @@ Plug 'kevinhwang91/nvim-bqf'
 Plug 'ludovicchabant/vim-gutentags'
 Plug 'cohama/lexima.vim'
 Plug 'machakann/vim-sandwich'
-Plug 'kshenoy/vim-signature'
+Plug 'chentoast/marks.nvim'
 Plug 'honza/vim-snippets'
 Plug 'SirVer/ultisnips'
 Plug 'quangnguyen30192/cmp-nvim-ultisnips'
@@ -1167,13 +1167,16 @@ nmap <silent> ,vt :InspectTree<CR>
 nmap <silent> ,vf :GetFgColorUnderCursor<CR>
 nmap <silent> ,vb :GetBgColorUnderCursor<CR>
 
-" setup comments with Comment.nvim
+" setup plugins marks.nvim and Comment.nvim
 lua <<EOF
+  require'marks'.setup {
+    bookmark_0 = { sign = '' },
+    bookmark_1 = { sign = '' },
+    bookmark_2 = { sign = '' }
+  }
   require'Comment'.setup { padding = true, sticky = true }
   require'Comment.ft'.nginx = '#%s'
 EOF
-
-nmap <silent> gbu vnogb
 
 " beacon settings
 let g:beacon_enable = 0
