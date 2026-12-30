@@ -689,14 +689,6 @@ lua <<EOF
     buf_set_keymap('go', vim.lsp.buf.outgoing_calls)
     buf_set_keymap('gs', vim.lsp.buf.signature_help)
     buf_set_keymap(',e', vim.diagnostic.open_float)
-    buf_set_keymap('[d',
-      function()
-        vim.diagnostic.jump { count = -1, float = true }
-      end)
-    buf_set_keymap(']d',
-      function()
-        vim.diagnostic.jump { count = 1, float = true }
-      end)
     buf_set_keymap('K',
       function()
         vim.lsp.buf.hover { focusable = vim.g.LspHoverWinFocusable }
@@ -843,7 +835,14 @@ lua <<EOF
     signs = true,
     update_in_insert = false,
     float = { border = 'rounded' },
-    jump = { wrap = true }
+    jump = {
+      wrap = true,
+      on_jump = function(_, bufnr)
+        vim.diagnostic.open_float {
+          bufnr = bufnr, scope = 'cursor', focus = false
+        }
+      end
+    }
   }
 
   -- Send diagnostics to quickfix list
